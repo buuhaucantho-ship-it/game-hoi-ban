@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#151820"><meta name="description" content="Đánh Lừa: quản trò điều khiển giám định, mỗi người một điện thoại và 8 thẻ cá nhân.">
+<title>Đánh Lừa Online | Game Hội Bạn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./danh-lua-online.css?v=1">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+<script defer src="./danh-lua-vector-v4.js?v=4"></script>
+<script defer src="./danh-lua-online.js?v=2"></script></head>
+<body><div class="shell">
+<header><a href="./" class="brand">◈ GAME HỘI BẠN</a><span class="eyebrow">HỒ SƠ BÍ ẨN · ONLINE BETA</span><button id="help" class="subtle">Luật chơi</button></header>
+<section id="landing" class="landing">
+<div class="intro"><span class="eyebrow">HỒ SƠ PHÁ ÁN · PHIÊN BẢN NHIỀU THIẾT BỊ</span><h1>ĐÁNH <em>LỪA</em></h1><p>Mỗi người chơi có <strong>4 vật chứng + 4 phương thức</strong> trên điện thoại. Quản trò điều khiển bảng pháp y, phát vai bí mật và dẫn dắt ba vòng điều tra.</p><div class="features"><span>4–12 người kể cả quản trò</span><span>Chia thẻ trước · phát vai sau</span><span>Cảnh sát tha hóa ở nhóm 10+</span></div></div>
+<div class="entry panel"><div class="eyebrow">BẮT ĐẦU VÁN MỚI</div>
+<label for="capacity">Tổng số người (bao gồm quản trò)</label><select id="capacity"><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
+<label class="toggle"><input type="checkbox" id="special" checked> Thêm Cảnh sát tha hóa khi có từ 10 người</label>
+<button id="create" class="primary wide">Tạo bàn giám định (quản trò)</button><hr>
+<label for="joinCode">Mã phòng trên màn hình quản trò</label><input id="joinCode" placeholder="Ví dụ: K7M3Q9" maxlength="8" autocomplete="off" spellcheck="false" autocapitalize="characters">
+<label for="playerName">Tên người chơi</label><input id="playerName" placeholder="Nhập tên của bạn" maxlength="22" autocomplete="nickname">
+<button id="join" class="wide">Vào phòng bằng điện thoại</button><p id="landingError" class="error" role="alert"></p>
+</div></section>
+<section id="game" hidden><div class="game-head"><div><span class="eyebrow" id="stateSmall">PHÒNG ĐIỀU TRA</span><h2 id="phaseTitle">Đang kết nối</h2></div><div class="room-tag"><small>MÃ PHÒNG</small><strong id="roomCode">------</strong></div></div>
+<div id="banner" class="banner" aria-live="polite"></div>
+<div class="game-layout"><aside class="panel" id="side"></aside><main class="panel" id="main"></main></div>
+<div id="support" class="support">Mỗi trình duyệt tương ứng với một người. Quản trò cần giữ máy và tab đang mở để duy trì phòng thử nghiệm.</div></section>
+<footer>Game thử nghiệm sử dụng bộ thẻ nguyên bản do dự án tự xây dựng. Vai trò “Cảnh sát tha hóa” là luật mở rộng tùy chỉnh, không thuộc bộ luật Deception chính thức.</footer>
+</div><div id="modal" class="overlay" hidden><section class="dialog panel" role="dialog" aria-modal="true"><h2 id="modalTitle"></h2><div id="modalBody"></div><div id="modalActions" class="actions"></div></section></div><div id="toasts" role="status" aria-live="polite"></div></body></html>
