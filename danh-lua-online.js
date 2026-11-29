@@ -41,7 +41,7 @@ function promptModal(title,content,buttons){$("modalTitle").textContent=title;$(
 function closeModal(){$("modal").hidden=true}
 function card(item,selectable=false,chosen=false,handler="",extra=""){
 const isClue=item.kind==="c";
-const icon=isClue?"◇":"✦";
+const icon=window.DanhLuaVector?window.DanhLuaVector(item.label,isClue?"clue":"means"):(isClue?"◇":"✦");
 return '<button class="card '+(isClue?"clue ":"")+(selectable?"selectable ":"")+(chosen?"selected":"")+'" '+(!selectable?'disabled':'')+' '+(handler?'data-action="'+handler+'"':"")+' data-id="'+html(item.id)+'" '+extra+'><span class="category">'+(isClue?"VẬT CHỨNG":"PHƯƠNG THỨC")+'</span><span class="art" aria-hidden="true">'+icon+'</span><span class="name">'+html(item.label)+'</span></button>';
 }
 function setScreen(title,phase,info){$("phaseTitle").textContent=title;$("stateSmall").textContent=phase;$("banner").textContent=info;$("roomCode").textContent=room||"------";}
@@ -132,7 +132,7 @@ function hostAction(action,arg){
 if(!server)return;
 const phase=server.phase;
 if(action==="deal"&&phase==="lobby"){
-if(server.people.length<3){message("Cần ít nhất 3 người chơi + 1 quản trò");return;}
+if(server.people.length!==server.capacity-1){message("Cần đủ "+(server.capacity-1)+" điện thoại theo cấu hình phòng trước khi phát bài.");return;}
 if(server.people.some(p=>!p.online)){message("Chờ tất cả người chơi kết nối.");return}
 const deckM=shuffle(MEANS).map((label,i)=>({id:"M"+i,kind:"m",label}));
 const deckC=shuffle(CLUES).map((label,i)=>({id:"C"+i,kind:"c",label}));
@@ -173,13 +173,14 @@ server.winner=p.role==="Nhân chứng"?"crime":"investigation";server.phase="end
 else return;
 broadcast();
 }
-function hostConnectInfo(){const url=location.origin+location.pathname+"?room="+room;return '<div class="info"><b>Gửi đường dẫn cho người chơi</b><div class="sharelink"><input id="share" readonly value="'+html(url)+'"><button data-h="copy">Sao chép</button></div><p class="muted small">Mở link trên 3–11 điện thoại, điền tên rồi tham gia. Mã: <b>'+room+'</b>.</p></div>'}
+function joinUrl(){const q=new URLSearchParams(location.search);q.set("room",room);return location.origin+location.pathname+"?"+q.toString();}
+function hostConnectInfo(){const url=joinUrl();return '<div class="info"><b>Gửi đường dẫn cho người chơi</b><div class="sharelink"><input id="share" readonly value="'+html(url)+'"><button data-h="copy">Sao chép</button></div><p class="muted small">Mở link trên 3–11 điện thoại, điền tên rồi tham gia. Mã: <b>'+room+'</b>.</p></div>'}
 function renderHost(){
 if(!server)return;
 setScreen(phaseTitle(server.phase),"QUẢN TRÒ / PHÁP Y",server.phase==="lobby"?"Chờ người chơi vào phòng. Chia 8 thẻ cho từng điện thoại trước khi phát vai.":server.phase==="cards"?"Mỗi người đã nhận 8 thẻ công khai. Bước tiếp theo: phát vai bí mật.":server.phase==="roles"?"Người chơi tự xem thẻ vai trên điện thoại. Chờ tất cả xác nhận.":server.phase==="crime"?"Hung thủ chốt phương thức và vật chứng. Sau đó quản trò nhận được đáp án.":server.phase==="ended"?"Đã công bố kết quả vụ án.":"Vòng "+server.round+"/3 — bảng giám định chỉ do quản trò điều khiển.");
 peopleSide(server.people,true);
 const root=$("main");let x="";
-if(server.phase==="lobby")x='<h3>Bước 1 · Kết nối người chơi</h3>'+hostConnectInfo()+'<p><b>Đã kết nối '+server.people.filter(p=>p.online).length+'/'+(server.capacity-1)+' điện thoại</b>. Có thể chơi ngay nếu đủ từ 3 người, nhưng cấu hình vai trò mở rộng phụ thuộc số người.</p><div class="actions"><button class="primary" data-h="deal">Phát 4 + 4 thẻ cho mỗi người</button></div>';
+if(server.phase==="lobby")x='<h3>Bước 1 · Kết nối người chơi</h3>'+hostConnectInfo()+'<p><b>Đã kết nối '+server.people.filter(p=>p.online).length+'/'+(server.capacity-1)+' điện thoại</b>. Cần đủ số người theo cấu hình trước khi phát bài.</p><div class="actions"><button class="primary" data-h="deal">Phát 4 + 4 thẻ cho mỗi người</button></div>';
 else if(server.phase==="cards")x='<h3>Bước 2 · Đã phát thẻ chứng cứ</h3>'+board(true)+'<div class="actions"><button class="primary" data-h="roles">Phát thẻ vai bí mật</button></div>';
 else if(server.phase==="roles")x='<h3>Bước 3 · Phân vai bí mật</h3><p>'+server.people.filter(p=>p.roleSeen).length+'/'+server.people.length+' người đã xem và xác nhận vai.</p><p class="muted">Quản trò là <b>Giám định viên pháp y</b>, các vai còn lại được chia riêng tới điện thoại.</p><div class="actions"><button class="primary" data-h="night" '+(!server.people.every(p=>p.roleSeen)?"disabled":"")+'>Bước chọn hung thủ & đồng phạm</button></div>';
 else if(server.phase==="crime"){
@@ -205,7 +206,7 @@ else if(server.phase==="reversal"){
 root.innerHTML=x;
 root.querySelectorAll("[data-h]").forEach(el=>el.onclick=()=>{
 let action=el.dataset.h;
-if(action==="copy"){copy(location.origin+location.pathname+"?room="+room);return}
+if(action==="copy"){copy(joinUrl());return}
 if(action==="reversal")return hostAction("reversal",el.dataset.id);
 if(action==="marker")return hostAction("marker",{id:el.dataset.id,index:Number(el.dataset.index)});
 if(action==="replace")return hostAction("replace",{id:el.dataset.id});
@@ -262,7 +263,7 @@ else{
 x='<div class="section"><h3>Bộ chứng cứ của bạn</h3><div class="grid">'+me.cards.map(c=>card(c)).join("")+'</div></div>';
 if(pub.phase==="cards")x+='<div class="info">Đã phát đủ 8 thẻ. Tất cả đều công khai cho các người chơi khác. Đợi quản trò phát thẻ vai.</div>';
 if(pub.phase==="roles"){
-x+='<div class="section"><h3>Thẻ vai bí mật</h3>'+(me.roleSeen?roleBlock(pr):'<div class="info">Hãy chắc chắn không có người khác đang nhìn điện thoại của bạn.</div><button class="primary" data-p="seeRole">Lật thẻ vai của tôi</button>')+'</div>';
+x+='<div class="section"><h3>Thẻ vai bí mật</h3>'+(me.roleSeen?'<div class="info">Đã xác nhận vai trò. Thẻ vẫn được giữ bí mật trên điện thoại.</div><button data-p="revealRole">Xem lại thẻ vai</button>':'<div class="info">Hãy chắc chắn không có người khác đang nhìn điện thoại của bạn.</div><button class="primary" data-p="seeRole">Lật thẻ vai của tôi</button>')+'</div>';
 }
 if(pub.phase==="crime"){
 if(pr.role==="Hung thủ"){
@@ -289,6 +290,7 @@ root.innerHTML=x;
 root.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{selectedOther=b.dataset.view;renderPhone(pub,pr)});
 root.querySelectorAll("[data-action=choosecrime]").forEach(b=>b.onclick=()=>{const c=me.cards.find(x=>x.id===b.dataset.id);if(!c)return;if(c.kind==="m")selectedCrime.means=c.id;else selectedCrime.clue=c.id;renderPhone(pub,pr)});
 root.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{
+if(b.dataset.p==="revealRole"){promptModal("VAI TRÒ CỦA BẠN",roleBlock(pr),[["Đóng · che vai",closeModal,"primary"]]);return}
 if(b.dataset.p==="seeRole"){promptModal("VAI TRÒ CỦA BẠN",roleBlock(pr),[["Đã ghi nhớ vai · che lại",()=>{closeModal();send("seen")}, "primary"]]);return}
 if(b.dataset.p==="sendCrime"){promptModal("Chốt đáp án bí mật","<p>Đáp án sẽ gửi riêng cho pháp y và đồng phạm. Không thể thay đổi sau khi chốt.</p>",[["Hủy",closeModal],["Chốt đáp án",()=>{closeModal();send("pick",{means:selectedCrime.means,clue:selectedCrime.clue});message("Đã gửi đáp án")}, "primary"]]);return}
 if(b.dataset.p==="accuse")openAccusation(pub,me);
