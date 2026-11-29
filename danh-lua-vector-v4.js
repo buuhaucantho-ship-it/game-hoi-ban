@@ -87,6 +87,7 @@ function upgrade(){
  holder.innerHTML=svg(name,(document.getElementById("dialogTitle")?.textContent||"").includes("PHƯƠNG THỨC")?"means":"clue");holder.dataset.vectorV4=name;
  });
 }
+window.DanhLuaVector=svg;
 let scheduled=false;new MutationObserver(()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;upgrade()})}).observe(document.documentElement,{subtree:true,childList:true});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",upgrade,{once:true});else upgrade();
 })();
