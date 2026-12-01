@@ -42,7 +42,7 @@ function closeModal(){$("modal").hidden=true}
 function card(item,selectable=false,chosen=false,handler="",extra=""){
 const isClue=item.kind==="c";
 const icon=window.DanhLuaVector?window.DanhLuaVector(item.label,isClue?"clue":"means"):(isClue?"◇":"✦");
-return '<button class="card '+(isClue?"clue ":"")+(selectable?"selectable ":"")+(chosen?"selected":"")+'" '+(!selectable?'disabled':'')+' '+(handler?'data-action="'+handler+'"':"")+' data-id="'+html(item.id)+'" '+extra+'><span class="category">'+(isClue?"VẬT CHỨNG":"PHƯƠNG THỨC")+'</span><span class="art" aria-hidden="true">'+icon+'</span><span class="name">'+html(item.label)+'</span></button>';
+return '<button type="button" class="card '+(isClue?"clue ":"")+(chosen?"selected":"")+'" data-action="'+(handler||"inspect")+'" data-id="'+html(item.id)+'" data-label="'+html(item.label)+'" data-kind="'+item.kind+'" '+extra+' aria-label="Xem thẻ '+html(item.label)+'"><span class="category">'+(isClue?"VẬT CHỨNG":"PHƯƠNG THỨC")+'</span><span class="art" aria-hidden="true">'+icon+'</span><span class="name">'+html(item.label)+'</span></button>';
 }
 function setScreen(title,phase,info){$("phaseTitle").textContent=title;$("stateSmall").textContent=phase;$("banner").textContent=info;$("roomCode").textContent=room||"------";}
 function peopleSide(people,host){
@@ -311,6 +311,7 @@ $("modalBody").querySelectorAll("[data-a]").forEach(el=>el.onclick=()=>{if(el.da
 }
 $("modal").hidden=false;draw();
 }
+document.addEventListener("click",e=>{const tile=e.target.closest('.card[data-action="inspect"]');if(!tile)return;const name=tile.dataset.label||"";const type=tile.dataset.kind==="c"?"clue":"means";const art=window.DanhLuaVector?window.DanhLuaVector(name,type):"";promptModal(type==="clue"?"VẬT CHỨNG":"PHƯƠNG THỨC GÂY ÁN",'<div class="dl-enlarged"><div class="dl-enlarged-art">'+art+'</div><h3>'+html(name)+'</h3></div>',[["Đóng thẻ",closeModal,"primary"]]);});
 $("create").onclick=createRoom;$("join").onclick=connectPlayer;
 $("special").onchange=()=>{if(Number($("capacity").value)<10){$("special").checked=false;$("special").disabled=true}};
 $("capacity").onchange=()=>{const eligible=Number($("capacity").value)>=10;$("special").disabled=!eligible;$("special").checked=eligible};
