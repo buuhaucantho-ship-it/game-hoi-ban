@@ -33,3 +33,11 @@
 .vote-card p{font-size:12px;color:#e3d1b9}
 .vote-card button{width:100%;margin-top:8px}
 @media(max-width:600px){.vote-grid{grid-template-columns:1fr}.vote-card{padding:12px}}
+
+/* Evidence artwork v5: crisp named illustrations, clear small-screen rendering */
+.card.clue{background:radial-gradient(circle at 50% 38%,#aa697a88,transparent 60%),linear-gradient(145deg,#854254,#51293b)!important}
+.card.clue .art{height:112px!important;min-height:112px!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important}
+.card.clue .art .dl-clue-v5{width:100%!important;max-width:152px!important;height:112px!important;filter:drop-shadow(0 6px 7px #150b14aa) brightness(1.12)!important}
+.card.clue .name{background:#fff1d8!important;color:#312431!important}
+.dl-enlarged-art .dl-clue-v5{width:min(100%,285px)!important;height:260px!important;max-width:100%!important;filter:drop-shadow(0 9px 10px #140a10bb)!important}
+@media(max-width:680px){.card.clue .art{height:100px!important;min-height:100px!important}.card.clue .art .dl-clue-v5{height:100px!important;max-width:146px!important}}
