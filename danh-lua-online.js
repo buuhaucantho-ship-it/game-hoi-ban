@@ -53,7 +53,7 @@ function peopleSide(people,host){
 const onlineCount=people.filter(p=>p.online).length;
 $("side").innerHTML='<h3>Thành viên · '+onlineCount+'/'+people.length+'</h3>'+people.map(p=>'<div class="player '+(p.online?"":"off")+'"><b>'+html(p.name)+'</b><span class="pill '+(p.badge===false?"bad":"")+'">'+(p.online?"● ":"○ ")+(p.badge===false?"Hết huy hiệu":p.roleSeen?"Đã xem vai":"Kết nối")+'</span></div>').join("")+'<p class="muted small">Thông tin vai trò và đáp án chỉ gửi riêng theo quyền của từng người.</p>'+(host?'<p class="muted small">Quản trò (pháp y) giữ tab này mở suốt trận.</p>':'');
 }
-function phaseTitle(p){return ({lobby:"Phòng chờ",cards:"Phát bộ chứng cứ",roles:"Tiết lộ vai trò",crime:"Vụ án bí mật",scene:"Giám định hiện trường",discussion:"Tranh luận & giải án",reversal:"Nhận diện nhân chứng",ended:"Kết thúc vụ án"})[p]||"Đang kết nối"}
+function phaseTitle(p){return ({lobby:"Phòng chờ",cards:"Phát bộ chứng cứ",roles:"Tiết lộ vai trò",crime:"Vụ án bí mật",scene:"Giám định hiện trường",vote:"Bỏ phiếu bảng bổ sung",discussion:"Tranh luận & giải án",reversal:"Nhận diện nhân chứng",ended:"Kết thúc vụ án"})[p]||"Đang kết nối"}
 function copy(t){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>message("Đã sao chép liên kết")).catch(()=>fallbackCopy(t));else fallbackCopy(t)}
 function fallbackCopy(t){promptModal("Sao chép đường dẫn",'<input readonly value="'+html(t)+'">',[["Đóng",closeModal,"primary"]])}
 function createRoom(){
@@ -121,7 +121,7 @@ return {room,capacity:server.capacity,special:server.special,phase:server.phase,
 function privateView(p){
 if(server.phase==="lobby"||server.phase==="cards")return {};
 const obj={role:p.role,roleText:rolesText[p.role],voteSubmitted:server.phase==="vote"?!!server.vote?.ballots[p.id]:false};
-if(["crime","scene","discussion","reversal","ended"].includes(server.phase)){
+if(["crime","scene","vote","discussion","reversal","ended"].includes(server.phase)){
 const killer=server.people.find(q=>q.role==="Hung thủ"),partner=server.people.find(q=>q.role==="Đồng phạm");
 if(p.role==="Hung thủ")obj.partner=partner?.name||null;
 if(p.role==="Đồng phạm"&&server.answer){obj.murderer=killer?.name;obj.answer=server.answer}
@@ -374,5 +374,5 @@ $("special").onchange=()=>{if(Number($("capacity").value)<10){$("special").check
 $("capacity").onchange=()=>{const eligible=Number($("capacity").value)>=10;$("special").disabled=!eligible;$("special").checked=eligible};
 $("capacity").dispatchEvent(new Event("change"));
 const params=new URLSearchParams(location.search);if(params.has("room")){$("joinCode").value=(params.get("room")||"").toUpperCase();$("playerName").focus()}
-$("help").onclick=()=>promptModal("HƯỚNG DẪN ĐÁNH LỪA ONLINE",'<ol class="phase-list"><li>Quản trò tạo phòng và mời mỗi người tham gia bằng điện thoại riêng.</li><li>Quản trò chia <b>4 thẻ Means + 4 thẻ Clue</b> công khai cho từng người.</li><li>Tiếp theo phát vai bí mật. Người chơi xem riêng và xác nhận.</li><li>Hung thủ chọn cặp thẻ của mình; Đồng phạm biết đáp án, Nhân chứng biết hai kẻ thuộc phe tội phạm.</li><li>Quản trò đặt 6 marker trên các thẻ hiện trường; vòng 2 và 3 thay một thẻ thường.</li><li>Người chơi có một lượt giải án: chọn đúng một phương thức và một vật chứng cùng thuộc bộ của hung thủ.</li><li>Nếu giải đúng, phe tội phạm có cơ hội đoán Nhân chứng để đảo ngược kết quả.</li></ol><p><b>Cảnh sát tha hóa (10+ người):</b> Vai trò tùy chỉnh thuộc phe tội phạm, biết danh tính hung thủ nhưng không biết cặp thẻ, không có quyền thay chứng cứ.</p><p><b>Lưu ý kỹ thuật:</b> kết nối PeerJS Cloud là thử nghiệm; quản trò phải giữ tab mở. Nếu mạng chặn WebRTC, thiết bị có thể không kết nối.</p>',[["Đã hiểu",closeModal,"primary"]]);
+$("help").onclick=()=>promptModal("HƯỚNG DẪN ĐÁNH LỪA ONLINE",'<ol class="phase-list"><li>Quản trò tạo phòng và mời mỗi người tham gia bằng điện thoại riêng.</li><li>Quản trò chia <b>4 thẻ Means + 4 thẻ Clue</b> công khai cho từng người.</li><li>Quản trò chọn các vai trước khi phát vai bí mật. Người chơi xem riêng và xác nhận.</li><li>Hung thủ chọn cặp thẻ của mình; Đồng phạm biết đáp án, Nhân chứng biết hai kẻ thuộc phe tội phạm.</li><li>Vòng 1 có 6 bảng giám định; vòng 2 và 3 người chơi bỏ phiếu chọn thêm một bảng mới, tạo thành 7 và 8 bảng. Quản trò đặt marker cho bảng mới.</li><li>Người chơi có một lượt giải án: chọn đúng một phương thức và một vật chứng cùng thuộc bộ của hung thủ.</li><li>Nếu giải đúng, phe tội phạm có cơ hội đoán Nhân chứng để đảo ngược kết quả.</li></ol><p><b>Cảnh sát tha hóa (10+ người):</b> Vai trò tùy chỉnh thuộc phe tội phạm, biết danh tính hung thủ nhưng không biết cặp thẻ, không có quyền thay chứng cứ.</p><p><b>Lưu ý kỹ thuật:</b> kết nối PeerJS Cloud là thử nghiệm; quản trò phải giữ tab mở. Nếu mạng chặn WebRTC, thiết bị có thể không kết nối.</p>',[["Đã hiểu",closeModal,"primary"]]);
 })();
