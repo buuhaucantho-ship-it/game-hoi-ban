@@ -34,6 +34,10 @@ const rolesText={
 "Điều tra viên":"Phân tích các thẻ công khai và manh mối pháp y. Chỉ có một lần chính thức giải án."
 };
 let isHost=false,peer=null,connection=null,room=null,secretToken=null,self=null,server=null,selectedOther=null,cardView=null,guess={target:"",means:"",clue:""},selectedCrime={means:"",clue:""};
+let chosenRoles={accomplice:true,witness:true,corrupt:true};
+function configuredRoles(capacity){const n=capacity-1,roles=["Hung thủ"];if(chosenRoles.accomplice&&n>=2)roles.push("Đồng phạm");if(chosenRoles.witness&&chosenRoles.accomplice&&n>=3)roles.push("Nhân chứng");if(chosenRoles.corrupt&&capacity>=10&&n>=4)roles.push("Cảnh sát tha hóa");return roles;}
+function voteOptions(){return server?.vote?.choices||[];}
+function voteCounts(){const v=server.vote;return v?v.choices.map(id=>({id,title:sceneBy(id)?.[1]||id,count:Object.values(v.ballots).filter(x=>x===id).length})):[];}
 function message(t){$("toasts").innerHTML='<div class="toast">'+html(t)+'</div>';setTimeout(()=>$("toasts").replaceChildren(),2600)}
 function fail(t){$("landingError").textContent=t;message(t)}
 function show(){ $("landing").hidden=true;$("game").hidden=false;}
@@ -56,7 +60,8 @@ function createRoom(){
 if(typeof Peer==="undefined"){fail("Chưa tải được thư viện WebRTC. Hãy kiểm tra mạng rồi thử lại.");return;}
 const capacity=Number($("capacity").value);const special=$("special").checked&&capacity>=10;
 room=codegen();isHost=true;
-server={capacity,special,phase:"lobby",round:0,people:[],markers:{},active:[],spare:[],murderer:null,answer:null,winner:null,accusations:[],replaced:false,connections:new Map(),created:Date.now()};
+chosenRoles={accomplice:capacity>=6,witness:capacity>=6,corrupt:special};
+server={capacity,special,rolesConfig:{...chosenRoles},phase:"lobby",round:0,people:[],markers:{},active:[],spare:[],vote:null,murderer:null,answer:null,winner:null,accusations:[],replaced:false,connections:new Map(),created:Date.now()};
 peer=new Peer(hostId(room));
 peer.on("open",()=>{show();renderHost();message("Phòng đã tạo")});
 peer.on("connection",conn=>hostConnect(conn));
@@ -87,6 +92,12 @@ p.conn=conn;p.online=true;conn.send({type:"welcome",id:p.id,token:p.token,room})
 const p=server.people.find(x=>x.conn===conn&&x.online);
 if(!p){conn.send({type:"error",message:"Thiết bị chưa được xác thực."});return;}
 if(d.type==="seen"&&server.phase==="roles"){p.roleSeen=true;broadcast();return}
+if(d.type==="vote"&&server.phase==="vote"&&server.vote&&server.vote.choices.includes(d.scene)){
+ if(server.vote.ballots[p.id])return;
+ server.vote.ballots[p.id]=d.scene;
+ if(Object.keys(server.vote.ballots).length===server.people.length){finishVote();}else broadcast();
+ return;
+}
 if(d.type==="pick"&&server.phase==="crime"&&p.role==="Hung thủ"){
 let m=p.cards.find(x=>x.id===d.means&&x.kind==="m"),c=p.cards.find(x=>x.id===d.clue&&x.kind==="c");
 if(!m||!c||server.answer)return;
@@ -105,7 +116,7 @@ broadcast();return;
 }
 }
 function publicView(){
-return {room,capacity:server.capacity,special:server.special,phase:server.phase,round:server.round,people:server.people.map(p=>({id:p.id,name:p.name,online:p.online,roleSeen:p.roleSeen,badge:p.badge,cards:p.cards})),markers:server.markers,active:server.active.map(id=>sceneBy(id)),replaced:server.replaced,accusations:server.accusations,answered:!!server.answer,winner:server.winner};
+return {room,capacity:server.capacity,special:server.special,phase:server.phase,round:server.round,people:server.people.map(p=>({id:p.id,name:p.name,online:p.online,roleSeen:p.roleSeen,badge:p.badge,cards:p.cards})),markers:server.markers,active:server.active.map(id=>sceneBy(id)),vote:server.vote?{choices:server.vote.choices.map(id=>sceneBy(id)),counts:voteCounts(),submitted:Object.keys(server.vote.ballots).length,total:server.people.length}:null,replaced:server.replaced,accusations:server.accusations,answered:!!server.answer,winner:server.winner};
 }
 function privateView(p){
 if(server.phase==="lobby"||server.phase==="cards")return {};
@@ -131,6 +142,14 @@ renderHost();
 function hostAction(action,arg){
 if(!server)return;
 const phase=server.phase;
+if(action==="roleConfig"&&["lobby","cards"].includes(phase)){
+ if(!["accomplice","witness","corrupt"].includes(arg.key))return;
+ if(arg.key==="corrupt"&&server.capacity<10)return;
+ chosenRoles[arg.key]=!!arg.value;
+ if(!chosenRoles.accomplice)chosenRoles.witness=false;
+ server.rolesConfig={...chosenRoles};server.special=chosenRoles.corrupt&&server.capacity>=10;
+ broadcast();return;
+}
 if(action==="deal"&&phase==="lobby"){
 if(server.people.length!==server.capacity-1){message("Cần đủ "+(server.capacity-1)+" điện thoại theo cấu hình phòng trước khi phát bài.");return;}
 if(server.people.some(p=>!p.online)){message("Chờ tất cả người chơi kết nối.");return}
@@ -139,9 +158,9 @@ const deckC=shuffle(CLUES).map((label,i)=>({id:"C"+i,kind:"c",label}));
 for(let i=0;i<server.people.length;i++)server.people[i].cards=[...deckM.slice(i*4,i*4+4),...deckC.slice(i*4,i*4+4)];
 server.phase="cards";
 }else if(action==="roles"&&phase==="cards"){
-const roles=["Hung thủ"];
-if(server.people.length>=5)roles.push("Đồng phạm","Nhân chứng");
-if(server.capacity>=10&&server.special)roles.push("Cảnh sát tha hóa");
+const roles=configuredRoles(server.capacity);
+if(roles.length>server.people.length){message("Số vai đặc biệt vượt quá số người.");return;}
+server.rolesConfig={...chosenRoles};server.special=chosenRoles.corrupt&&server.capacity>=10;
 while(roles.length<server.people.length)roles.push("Điều tra viên");
 shuffle(roles).forEach((role,i)=>{server.people[i].role=role;server.people[i].roleSeen=false;server.people[i].badge=true;});
 server.murderer=server.people.find(p=>p.role==="Hung thủ").id;server.phase="roles";
@@ -152,26 +171,39 @@ server.phase="crime";
 if(!server.answer){message("Hung thủ chưa chốt cặp thẻ bí mật.");return}
 server.phase="scene";server.round=1;server.active=["cause","place",...shuffle(SCENES.filter(x=>!x[3]).map(x=>x[0])).slice(0,4)];
 server.spare=shuffle(SCENES.filter(x=>!server.active.includes(x[0])).map(x=>x[0]));
-server.markers={};server.replaced=true;
+server.markers={};server.replaced=true;server.vote=null;
 }else if(action==="marker"&&phase==="scene"){
 if(!server.active.includes(arg.id)||server.markers[arg.id]!==undefined)return;
 const tile=sceneBy(arg.id);if(!tile||arg.index<0||arg.index>5)return;
 server.markers[arg.id]=arg.index;
 }else if(action==="discussion"&&phase==="scene"){
-if(!server.active.every(id=>server.markers[id]!==undefined)||!server.replaced){message("Hãy đặt đủ marker và thay thẻ nếu ở vòng 2/3.");return}
+if(!server.active.every(id=>server.markers[id]!==undefined)){message("Hãy đặt đủ marker trên các bảng trước khi tranh luận.");return}
 server.phase="discussion";
 }else if(action==="next"&&phase==="discussion"){
-if(server.round===3){server.phase="ended";server.winner="crime"}else{server.round++;server.phase="scene";server.replaced=false;}
-}else if(action==="replace"&&phase==="scene"&&server.round>1&&!server.replaced){
-if(["cause","place"].includes(arg.id)||!server.active.includes(arg.id)||!server.spare.length)return;
-const next=server.spare.shift();server.active[server.active.indexOf(arg.id)]=next;delete server.markers[arg.id];server.replaced=true;
+if(server.round===3){server.phase="ended";server.winner="crime"}else{
+ server.round++;server.phase="vote";
+ const options=server.spare.slice(0,2);
+ server.vote={choices:options,ballots:{}};
+ if(options.length===1)finishVote();
+}
+}else if(action==="resolveVote"&&phase==="vote"&&server.vote){
+ const votes=Object.keys(server.vote.ballots).length;
+ if(votes===0){message("Chưa có phiếu nào để chốt.");return}
+ finishVote();return;
 }else if(action==="reversal"&&phase==="reversal"){
 const p=server.people.find(q=>q.id===arg);
 if(!p||["Hung thủ","Đồng phạm","Cảnh sát tha hóa"].includes(p.role))return;
 server.winner=p.role==="Nhân chứng"?"crime":"investigation";server.phase="ended";
-}else if(action==="reset"){for(const p of server.people){p.cards=[];p.role=null;p.roleSeen=false;p.badge=true;}Object.assign(server,{phase:"lobby",round:0,markers:{},active:[],spare:[],answer:null,winner:null,accusations:[],replaced:false});}
+}else if(action==="reset"){for(const p of server.people){p.cards=[];p.role=null;p.roleSeen=false;p.badge=true;}Object.assign(server,{phase:"lobby",round:0,markers:{},active:[],spare:[],vote:null,answer:null,winner:null,accusations:[],replaced:false});}
 else return;
 broadcast();
+}
+function finishVote(){
+ const vote=server.vote;if(!vote||!vote.choices.length)return;
+ const counts=voteCounts();let best=counts[0];for(const x of counts.slice(1)){if(x.count>best.count)best=x}
+ const chosen=best.id;server.active.push(chosen);server.spare=server.spare.filter(id=>id!==chosen);
+ server.vote=null;server.phase="scene";server.replaced=true;
+ broadcast();
 }
 function joinUrl(){const q=new URLSearchParams(location.search);q.set("room",room);return location.origin+location.pathname+"?"+q.toString();}
 function hostConnectInfo(){const url=joinUrl();return '<div class="info"><b>Gửi đường dẫn cho người chơi</b><div class="sharelink"><input id="share" readonly value="'+html(url)+'"><button data-h="copy">Sao chép</button></div><p class="muted small">Mở link trên 3–11 điện thoại, điền tên rồi tham gia. Mã: <b>'+room+'</b>.</p></div>'}
