@@ -364,7 +364,7 @@ const cancel=document.createElement("button");cancel.textContent="Đóng";cancel
 const confirm=document.createElement("button");confirm.textContent="Tuyên bố giải án";confirm.className="primary";confirm.disabled=!(means&&clue);
 confirm.onclick=()=>promptModal("Xác nhận lời giải","<p>Bạn chỉ có duy nhất một lần giải án. Nếu sai sẽ mất huy hiệu.</p>",[["Quay lại",draw],["Xác nhận",()=>{closeModal();send("accuse",{target:id,means,clue})},"primary"]]);
 $("modalActions").append(cancel,confirm);
-$("modalBody").querySelectorAll("[data-a]").forEach(el=>el.onclick=()=>{if(el.dataset.a==="person"){id=el.dataset.id;means="";clue=""}else if(el.dataset.a==="means")means=el.dataset.id;else clue=el.dataset.id;draw()});
+$("modalBody").querySelectorAll('[data-a="person"],[data-action="means"],[data-action="clue"]').forEach(el=>el.onclick=e=>{e.preventDefault();e.stopPropagation();const action=el.dataset.a||el.dataset.action;if(action==="person"){id=el.dataset.id;means="";clue=""}else if(action==="means"){means=el.dataset.id}else if(action==="clue"){clue=el.dataset.id}draw()});
 }
 $("modal").hidden=false;draw();
 }
