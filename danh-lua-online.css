@@ -6,3 +6,19 @@
 .card.selectable{transition:transform .2s,border-color .2s}
 .card.selectable:hover{border-color:#f7d8a1}
 @media(max-width:680px){.card .art{height:77px}.card .art svg{height:77px}}
+
+/* Accessibility + tabletop public evidence display, 2026-12 */
+.card,.card[disabled]{opacity:1!important;filter:none!important;cursor:zoom-in!important;color:#fff3db!important}
+.card{background:linear-gradient(155deg,#34738c,#154457)!important;border:2px solid #b0dce2!important;box-shadow:inset 0 0 0 3px #183747,0 8px 15px #050b1499!important;min-height:185px!important}
+.card.clue{background:linear-gradient(155deg,#a04e61,#6a2b3d)!important;border:2px solid #f0adb4!important;box-shadow:inset 0 0 0 3px #6b293c,0 8px 15px #050b1499!important}
+.card .category{font-size:11px!important;color:#ffe7bd!important;text-shadow:0 1px 2px #110b11;font-weight:800!important}
+.card .art{height:104px!important;min-height:104px!important;opacity:1!important}
+.card .art svg{height:102px!important;max-width:150px!important;filter:drop-shadow(0 5px 5px #050b13) brightness(1.23) contrast(1.12)!important}
+.card .name{background:#fff0d3!important;color:#211e29!important;border:1.5px solid #b78e5b!important;font-weight:800!important;font-size:14px!important;min-height:49px!important;line-height:1.3!important}
+.card:focus-visible{outline:3px solid #ffe1a8;outline-offset:3px}
+.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:#ffe0a0!important}
+.dl-enlarged{max-width:400px;margin:auto;text-align:center;border:2px solid #dfb887;background:linear-gradient(150deg,#2f5565,#632e42);border-radius:13px;padding:16px}
+.dl-enlarged-art{height:265px;display:flex;align-items:center;justify-content:center}
+.dl-enlarged-art svg{height:260px;width:100%;filter:drop-shadow(0 14px 12px #0b0b10)}
+.dl-enlarged h3{display:block;background:#fff0d3;border-radius:7px;color:#2d2430;font-size:21px;padding:10px;margin:0}
+@media(max-width:680px){.card{min-height:172px!important}.card .art{height:90px!important;min-height:90px!important}.card .art svg{height:89px!important}.card .name{font-size:13px!important;min-height:46px!important}}
