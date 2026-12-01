@@ -207,23 +207,35 @@ function finishVote(){
 }
 function joinUrl(){const q=new URLSearchParams(location.search);q.set("room",room);return location.origin+location.pathname+"?"+q.toString();}
 function hostConnectInfo(){const url=joinUrl();return '<div class="info"><b>Gửi đường dẫn cho người chơi</b><div class="sharelink"><input id="share" readonly value="'+html(url)+'"><button data-h="copy">Sao chép</button></div><p class="muted small">Mở link trên 3–11 điện thoại, điền tên rồi tham gia. Mã: <b>'+room+'</b>.</p></div>'}
+function roleSettings(){
+const c=server.rolesConfig||chosenRoles,cap=server.capacity;
+return '<section class="section"><h3>Chọn vai trước khi chơi</h3><p class="muted">Quản trò là Pháp y; Hung thủ luôn có 1 người. Chọn thêm các vai phù hợp.</p>'+
+'<label class="role-choice"><input data-role="accomplice" type="checkbox" '+(c.accomplice?'checked':'')+'> Đồng phạm</label>'+
+'<label class="role-choice"><input data-role="witness" type="checkbox" '+(c.witness?'checked':'')+(c.accomplice?'':' disabled')+'> Nhân chứng</label>'+
+'<label class="role-choice"><input data-role="corrupt" type="checkbox" '+(c.corrupt?'checked':'')+(cap<10?' disabled':'')+'> Cảnh sát tha hóa (10+ người)</label>'+
+'<p class="muted small">Số Điều tra viên: '+Math.max(0,cap-1-configuredRoles(cap).length)+'</p></section>';
+}
 function renderHost(){
 if(!server)return;
 setScreen(phaseTitle(server.phase),"QUẢN TRÒ / PHÁP Y",server.phase==="lobby"?"Chờ người chơi vào phòng. Chia 8 thẻ cho từng điện thoại trước khi phát vai.":server.phase==="cards"?"Mỗi người đã nhận 8 thẻ công khai. Bước tiếp theo: phát vai bí mật.":server.phase==="roles"?"Người chơi tự xem thẻ vai trên điện thoại. Chờ tất cả xác nhận.":server.phase==="crime"?"Hung thủ chốt phương thức và vật chứng. Sau đó quản trò nhận được đáp án.":server.phase==="ended"?"Đã công bố kết quả vụ án.":"Vòng "+server.round+"/3 — bảng giám định chỉ do quản trò điều khiển.");
 peopleSide(server.people,true);
 const root=$("main");let x="";
-if(server.phase==="lobby")x='<h3>Bước 1 · Kết nối người chơi</h3>'+hostConnectInfo()+'<p><b>Đã kết nối '+server.people.filter(p=>p.online).length+'/'+(server.capacity-1)+' điện thoại</b>. Cần đủ số người theo cấu hình trước khi phát bài.</p><div class="actions"><button class="primary" data-h="deal">Phát 4 + 4 thẻ cho mỗi người</button></div>';
-else if(server.phase==="cards")x='<h3>Bước 2 · Đã phát thẻ chứng cứ</h3>'+board(true)+'<div class="actions"><button class="primary" data-h="roles">Phát thẻ vai bí mật</button></div>';
+if(server.phase==="lobby")x='<h3>Bước 1 · Kết nối người chơi</h3>'+hostConnectInfo()+roleSettings()+'<p><b>Đã kết nối '+server.people.filter(p=>p.online).length+'/'+(server.capacity-1)+' điện thoại</b>. Cần đủ số người theo cấu hình trước khi phát bài.</p><div class="actions"><button class="primary" data-h="deal">Phát 4 + 4 thẻ cho mỗi người</button></div>';
+else if(server.phase==="cards")x='<h3>Bước 2 · Đã phát thẻ chứng cứ</h3><p class="muted">Bộ bài của tất cả người chơi đã được công khai.</p>'+board(true)+roleSettings()+'<div class="actions"><button class="primary" data-h="roles">Phát thẻ vai bí mật</button></div>';
 else if(server.phase==="roles")x='<h3>Bước 3 · Phân vai bí mật</h3><p>'+server.people.filter(p=>p.roleSeen).length+'/'+server.people.length+' người đã xem và xác nhận vai.</p><p class="muted">Quản trò là <b>Giám định viên pháp y</b>, các vai còn lại được chia riêng tới điện thoại.</p><div class="actions"><button class="primary" data-h="night" '+(!server.people.every(p=>p.roleSeen)?"disabled":"")+'>Bước chọn hung thủ & đồng phạm</button></div>';
 else if(server.phase==="crime"){
 let killer=server.people.find(p=>p.id===server.murderer);let m=killer?.cards.find(c=>c.id===server.answer?.means),c=killer?.cards.find(c=>c.id===server.answer?.clue);
 x='<h3>Bước 4 · Vụ án bí mật</h3><div class="info">'+(server.answer?'<b>Chỉ quản trò được biết:</b><p>Hung thủ: <b>'+html(killer.name)+'</b></p><p>Phương thức: <b>'+html(m?.label)+'</b> · Vật chứng: <b>'+html(c?.label)+'</b></p>':'Đang chờ Hung thủ xác nhận cặp thẻ trên điện thoại.')+'</div><div class="actions"><button data-h="investigate" class="primary" '+(!server.answer?"disabled":"")+'>Mở bảng giám định vòng 1</button></div>';
 }
+else if(server.phase==="vote"){
+ const totals=voteCounts();
+ x='<h3>Bình chọn bảng giám định vòng '+server.round+'</h3><p>Người chơi bỏ phiếu chọn thêm một bảng giám định mới. Các bảng cũ vẫn giữ nguyên.</p><div class="vote-grid">'+totals.map(t=>'<div class="vote-card"><h4>'+html(t.title)+'</h4><span class="pill">'+t.count+' phiếu</span></div>').join("")+'</div><div class="info">Đã có '+Object.keys(server.vote.ballots).length+'/'+server.people.length+' phiếu. Nếu hòa, lựa chọn đầu tiên được ưu tiên.</div><div class="actions"><button data-h="resolveVote" class="primary" '+(!Object.keys(server.vote.ballots).length?'disabled':'')+'>Chốt kết quả bình chọn</button></div>';
+}
 else if(["scene","discussion"].includes(server.phase)){
  x='<h3>Bảng giám định · Vòng '+server.round+'/3</h3>';
- if(server.phase==="scene"&&server.round>1&&!server.replaced)x+='<div class="info">Chọn một trong bốn thẻ thường để thay. Nguyên nhân tử vong và địa điểm cố định.</div>';
- x+='<div class="board-grid">'+server.active.map(id=>{const s=sceneBy(id);return '<div class="scene '+(s[3]?"fixed":"")+'"><h4>'+html(s[1])+'</h4>'+s[2].map((o,i)=>'<button data-h="marker" data-id="'+id+'" data-index="'+i+'" class="'+(server.markers[id]===i?"hit":"")+'" '+(server.phase!=="scene"||server.markers[id]!==undefined||!server.replaced?"disabled":"")+'>'+html(o)+'</button>').join("")+(server.phase==="scene"&&server.round>1&&!server.replaced&&!s[3]?'<button data-h="replace" data-id="'+id+'" class="primary">Thay thẻ này</button>':"")+'</div>'}).join("")+'</div>';
- if(server.phase==="scene")x+='<div class="actions"><button data-h="discussion" class="primary" '+(!server.replaced||!server.active.every(id=>server.markers[id]!==undefined)?"disabled":"")+'>Bắt đầu tranh luận</button></div>';
+ if(server.phase==="scene"&&server.round>1)x+='<div class="info">Bảng mới được thêm qua bình chọn: vòng 2 có 7 bảng, vòng 3 có 8 bảng.</div>';
+ x+='<div class="board-grid">'+server.active.map(id=>{const s=sceneBy(id);return '<div class="scene '+(s[3]?"fixed":"")+'"><h4>'+html(s[1])+'</h4>'+s[2].map((o,i)=>'<button data-h="marker" data-id="'+id+'" data-index="'+i+'" class="'+(server.markers[id]===i?"hit":"")+'" '+(server.phase!=="scene"||server.markers[id]!==undefined?"disabled":"")+'>'+html(o)+'</button>').join("")+'</div>'}).join("")+'</div>';
+ if(server.phase==="scene")x+='<div class="actions"><button data-h="discussion" class="primary" '+(!server.active.every(id=>server.markers[id]!==undefined)?"disabled":"")+'>Bắt đầu tranh luận</button></div>';
  if(server.phase==="discussion")x+='<div class="info">Người chơi thảo luận và có thể giải án từ điện thoại bất cứ lúc nào. Quản trò không được xác nhận một phần đáp án.</div><div class="actions"><button data-h="next" class="primary">'+(server.round===3?"Kết thúc vòng cuối":'Bắt đầu vòng '+(server.round+1))+'</button></div>';
  x+='<section class="section"><h3>Vật chứng công khai</h3>'+board(false)+'</section>';
 }
@@ -241,9 +253,10 @@ let action=el.dataset.h;
 if(action==="copy"){copy(joinUrl());return}
 if(action==="reversal")return hostAction("reversal",el.dataset.id);
 if(action==="marker")return hostAction("marker",{id:el.dataset.id,index:Number(el.dataset.index)});
-if(action==="replace")return hostAction("replace",{id:el.dataset.id});
+if(action==="resolveVote")return hostAction("resolveVote");
 hostAction(action);
 });
+root.querySelectorAll("[data-role]").forEach(el=>el.onchange=()=>hostAction("roleConfig",{key:el.dataset.role,value:el.checked}));
 root.querySelectorAll("[data-view]").forEach(el=>el.onclick=()=>{cardView=el.dataset.view;renderHost()});
 }
 function board(all){
