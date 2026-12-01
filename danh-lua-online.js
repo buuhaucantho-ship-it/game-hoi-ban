@@ -120,7 +120,7 @@ return {room,capacity:server.capacity,special:server.special,phase:server.phase,
 }
 function privateView(p){
 if(server.phase==="lobby"||server.phase==="cards")return {};
-const obj={role:p.role,roleText:rolesText[p.role]};
+const obj={role:p.role,roleText:rolesText[p.role],voteSubmitted:server.phase==="vote"?!!server.vote?.ballots[p.id]:false};
 if(["crime","scene","discussion","reversal","ended"].includes(server.phase)){
 const killer=server.people.find(q=>q.role==="Hung thủ"),partner=server.people.find(q=>q.role==="Đồng phạm");
 if(p.role==="Hung thủ")obj.partner=partner?.name||null;
@@ -318,7 +318,7 @@ x+='<div class="section"><h3>Thẻ vai bí mật</h3>'+(me.roleSeen?'<div class=
 if(pub.phase==="vote"){
 const voted=pub.vote?.counts||[];
 const options=pub.vote?.choices||[];
-x+='<section class="section"><h3>Bỏ phiếu chọn bảng giám định bổ sung · Vòng '+pub.round+'</h3><p>Chọn một bảng mới để thêm vào bàn. Mỗi người chỉ được bỏ một phiếu.</p><div class="vote-grid">'+options.map(o=>'<div class="vote-card"><h4>'+html(o[1])+'</h4><p class="muted">'+(o[2]||[]).map(html).join(' · ')+'</p><button class="primary" data-vote="'+o[0]+'">Bỏ phiếu chọn bảng này</button></div>').join("")+'</div><div class="info">Đã bỏ phiếu: '+(pub.vote?.submitted||0)+'/'+(pub.vote?.total||0)+'</div></section>';
+x+='<section class="section"><h3>Bỏ phiếu chọn bảng giám định bổ sung · Vòng '+pub.round+'</h3><p>'+(pr.voteSubmitted?'Đã ghi nhận phiếu bầu của bạn. Đợi người chơi còn lại hoặc quản trò chốt phiếu.':'Chọn một bảng mới để thêm vào bàn. Mỗi người chỉ được bỏ một phiếu.')+'</p><div class="vote-grid">'+options.map(o=>'<div class="vote-card"><h4>'+html(o[1])+'</h4><p class="muted">'+(o[2]||[]).map(html).join(' · ')+'</p><button class="primary" data-vote="'+o[0]+'">Bỏ phiếu chọn bảng này</button></div>').join("")+'</div><div class="info">Đã bỏ phiếu: '+(pub.vote?.submitted||0)+'/'+(pub.vote?.total||0)+'</div></section>';
 x+=publicOtherCards(pub,me);
 }
 if(pub.phase==="crime"){
