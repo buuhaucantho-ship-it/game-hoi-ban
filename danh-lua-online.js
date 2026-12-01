@@ -298,6 +298,11 @@ if(pr.suspects)extra+='<p><b>Hai người phe tội phạm:</b> '+pr.suspects.ma
 if(pr.answer)extra+='<p>Bạn đã được biết đáp án bí mật.</p>';
 return '<div class="role '+(["Hung thủ","Đồng phạm","Cảnh sát tha hóa"].includes(pr.role)?"bad":"")+'"><div class="medallion">'+(icons[pr.role]||"◆")+'</div><h3>'+html(pr.role)+'</h3><p>'+html(pr.roleText)+'</p>'+extra+'</div>';
 }
+function publicOtherCards(pub,me){
+const others=pub.people.filter(p=>p.id!==me.id);
+const chosen=others.find(p=>p.id===selectedOther)||others[0];
+return '<section class="section"><h3>Bộ bài công khai của người khác</h3><p class="muted">Mỗi người đều xem được 4 phương thức và 4 vật chứng của mọi người.</p><div class="tabs">'+others.map(p=>'<button data-view="'+p.id+'" class="'+(chosen?.id===p.id?'active':'')+'">'+html(p.name)+'</button>').join("")+'</div>'+(chosen?'<div class="grid">'+chosen.cards.map(c=>card(c)).join("")+'</div>':'')+'</section>';
+}
 function renderPhone(pub,pr){
 const me=pub.people.find(p=>p.id===self);if(!me)return;
 setScreen(phaseTitle(pub.phase),"ĐIỆN THOẠI · "+me.name,
@@ -306,9 +311,15 @@ peopleSide(pub.people,false);const root=$("main");let x="";
 if(pub.phase==="lobby")x='<h3>Chào '+html(me.name)+'</h3><div class="info">Bạn đã vào phòng. Đợi quản trò phát 8 lá chứng cứ.</div>';
 else{
 x='<div class="section"><h3>Bộ chứng cứ của bạn</h3><div class="grid">'+me.cards.map(c=>card(c)).join("")+'</div></div>';
-if(pub.phase==="cards")x+='<div class="info">Đã phát đủ 8 thẻ. Tất cả đều công khai cho các người chơi khác. Đợi quản trò phát thẻ vai.</div>';
+if(pub.phase==="cards")x+='<div class="info">Đã phát đủ 8 thẻ. Bạn được quyền xem bộ bài của mọi người trước khi phát vai.</div>'+publicOtherCards(pub,me);
 if(pub.phase==="roles"){
 x+='<div class="section"><h3>Thẻ vai bí mật</h3>'+(me.roleSeen?'<div class="info">Đã xác nhận vai trò. Thẻ vẫn được giữ bí mật trên điện thoại.</div><button data-p="revealRole">Xem lại thẻ vai</button>':'<div class="info">Hãy chắc chắn không có người khác đang nhìn điện thoại của bạn.</div><button class="primary" data-p="seeRole">Lật thẻ vai của tôi</button>')+'</div>';
+}
+if(pub.phase==="vote"){
+const voted=pub.vote?.counts||[];
+const options=pub.vote?.choices||[];
+x+='<section class="section"><h3>Bỏ phiếu chọn bảng giám định bổ sung · Vòng '+pub.round+'</h3><p>Chọn một bảng mới để thêm vào bàn. Mỗi người chỉ được bỏ một phiếu.</p><div class="vote-grid">'+options.map(o=>'<div class="vote-card"><h4>'+html(o[1])+'</h4><p class="muted">'+(o[2]||[]).map(html).join(' · ')+'</p><button class="primary" data-vote="'+o[0]+'">Bỏ phiếu chọn bảng này</button></div>').join("")+'</div><div class="info">Đã bỏ phiếu: '+(pub.vote?.submitted||0)+'/'+(pub.vote?.total||0)+'</div></section>';
+x+=publicOtherCards(pub,me);
 }
 if(pub.phase==="crime"){
 if(pr.role==="Hung thủ"){
@@ -333,6 +344,7 @@ x+='<h3>Các vai trò đã công bố</h3>'+(pr.reveal||[]).map(p=>'<div class="
 }
 root.innerHTML=x;
 root.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{selectedOther=b.dataset.view;renderPhone(pub,pr)});
+root.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>{const scene=b.dataset.vote;if(!pub.vote?.choices?.some(o=>o[0]===scene))return;promptModal("XÁC NHẬN PHIẾU BẦU",'<p>Bạn chọn bảng <b>'+html(pub.vote.choices.find(o=>o[0]===scene)[1])+'</b>. Phiếu sẽ được tính một lần.</p>',[["Hủy",closeModal],["Gửi phiếu",()=>{closeModal();send("vote",{scene});message("Đã gửi phiếu bầu")}, "primary"]])});
 root.querySelectorAll("[data-action=choosecrime]").forEach(b=>b.onclick=()=>{const c=me.cards.find(x=>x.id===b.dataset.id);if(!c)return;if(c.kind==="m")selectedCrime.means=c.id;else selectedCrime.clue=c.id;renderPhone(pub,pr)});
 root.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{
 if(b.dataset.p==="revealRole"){promptModal("VAI TRÒ CỦA BẠN",roleBlock(pr),[["Đóng · che vai",closeModal,"primary"]]);return}
